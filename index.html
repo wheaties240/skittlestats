@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SkittleStats</title>
+  <script src="https://unpkg.com"></script>
   <style>
     :root {
       --bg-page: #020617;
@@ -35,9 +36,66 @@
     }
     h1 { font-size: 1.5rem; font-weight: 800; letter-spacing: -0.02em; }
     .subtitle { font-size: 0.75rem; color: var(--text-muted); margin-top: 2px; }
-    .grand-total-wrap { text-align: right; }
-    .grand-total { font-size: 1.875rem; font-weight: 800; line-height: 1.1; }
-    .grand-label { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); }
+    
+    .auth-bar { display: flex; align-items: center; gap: 10px; }
+    .user-pill {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      padding: 5px 10px;
+      border-radius: 999px;
+      max-width: 160px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .btn-google {
+      background: #fff;
+      color: #0f172a;
+      border: none;
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-google:hover { opacity: 0.9; }
+    .btn-signout {
+      background: var(--bg-sub);
+      color: var(--text-muted);
+      border: none;
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-signout:hover { color: #fff; }
+
+    .sync-banner {
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      font-size: 0.78rem;
+    }
+    .btn-sync {
+      background: #38bdf8;
+      color: #020617;
+      border: none;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
 
     .section-label {
       display: block;
@@ -54,9 +112,7 @@
       gap: 8px;
       margin-bottom: 20px;
     }
-    @media (max-width: 480px) {
-      .pack-grid { grid-template-columns: repeat(2, 1fr); }
-    }
+    @media (max-width: 480px) { .pack-grid { grid-template-columns: repeat(2, 1fr); } }
     .pack-btn {
       display: flex;
       align-items: center;
@@ -72,11 +128,7 @@
       transition: all 0.15s ease;
     }
     .pack-btn:hover { border-color: #334155; color: var(--text-main); }
-    .pack-btn.active {
-      background: var(--bg-sub);
-      border-color: var(--border-active);
-      color: #fff;
-    }
+    .pack-btn.active { background: var(--bg-sub); border-color: var(--border-active); color: #fff; }
     .dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
 
     .card {
@@ -193,18 +245,30 @@
       cursor: pointer;
     }
     .btn-log:hover { background: #6ee7b7; }
+    .btn-log:disabled { opacity: 0.5; cursor: not-allowed; }
 
-    .text-btn {
-      background: none;
+    .scope-toggle {
+      display: inline-flex;
+      background: var(--bg-page);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 2px;
+    }
+    .scope-btn {
+      background: transparent;
       border: none;
-      font-size: 0.75rem;
-      font-weight: 600;
+      color: var(--text-muted);
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 6px;
       cursor: pointer;
     }
+    .scope-btn.active { background: var(--bg-sub); color: #fff; }
+
+    .text-btn { background: none; border: none; font-size: 0.75rem; font-weight: 600; cursor: pointer; }
     .btn-export { color: #38bdf8; }
     .btn-export:hover { color: #7dd3fc; }
-    .btn-reset { color: rgba(251, 113, 133, 0.75); }
-    .btn-reset:hover { color: #fb7185; }
 
     .bar-track {
       width: 100%;
@@ -250,17 +314,21 @@
     <header>
       <div>
         <h1>SkittleStats</h1>
-        <p class="subtitle">Running Color Distribution Log</p>
+        <p class="subtitle">Global &amp; Personal Color Distribution</p>
       </div>
-      <div class="grand-total-wrap">
-        <div id="grand-total" class="grand-total">0</div>
-        <div class="grand-label">All-Time Total</div>
+      <div id="auth-controls" class="auth-bar">
+        <button onclick="signInWithGoogle()" class="btn-google">Sign in with Google</button>
       </div>
     </header>
 
+    <div id="local-sync-banner" class="sync-banner hidden">
+      <span>You have <strong id="local-count">0</strong> local batch(es) saved on this device.</span>
+      <button onclick="migrateLocalLogs()" class="btn-sync">Sync to Account</button>
+    </div>
+
     <div>
       <span class="section-label">1. Select Pack Variety</span>
-      <div id="pack-selector" class="pack-grid"></div>
+            <div id="pack-selector" class="pack-grid"></div>
     </div>
 
     <section class="card">
@@ -272,7 +340,7 @@
       <div id="logger-active" class="hidden">
         <div class="card-header">
           <h2 id="active-pack-title" class="card-title">Mix</h2>
-          <span class="hint">Tap color to add</span>
+          <span id="logger-hint" class="hint">Sign in to save logs</span>
         </div>
 
         <div id="color-buttons" class="color-grid"></div>
@@ -283,7 +351,7 @@
           </div>
           <div class="btn-group">
             <button onclick="clearBatch()" class="btn-clear">Clear</button>
-            <button onclick="commitBatch()" class="btn-log">Log Batch</button>
+            <button id="log-btn" onclick="commitBatch()" class="btn-log">Log Batch</button>
           </div>
         </div>
       </div>
@@ -292,27 +360,38 @@
     <section class="card">
       <div class="card-header">
         <div>
-          <h2 id="stats-title" class="card-title">All Varieties</h2>
+          <h2 id="stats-title" class="card-title">All Varieties (Global)</h2>
           <p id="variety-total-label" class="subtitle">0 pieces logged</p>
         </div>
-        <button onclick="exportCSV()" class="text-btn btn-export">Export CSV</button>
+        <div class="scope-toggle">
+          <button id="scope-global" onclick="setScope('global')" class="scope-btn active">Global</button>
+          <button id="scope-mine" onclick="setScope('mine')" class="scope-btn">My Stats</button>
+        </div>
       </div>
       
       <div id="distribution-bar" class="bar-track"></div>
       <div id="lifetime-stats" class="stat-list"></div>
+
+      <div style="margin-top: 14px; text-align: right;">
+        <button onclick="exportCSV()" class="text-btn btn-export">Export View CSV</button>
+      </div>
     </section>
 
     <section class="card">
       <div class="card-header">
-        <h2 class="card-title">Recent Logs (All Packs)</h2>
-        <button onclick="resetAllData()" class="text-btn btn-reset">Reset All</button>
+        <h2 id="history-title" class="card-title">My Recent Logs</h2>
+        <span id="all-time-badge" class="subtitle"></span>
       </div>
       <div id="history-list" class="history-list"></div>
     </section>
   </div>
 
   <script>
-    const STORAGE_KEY = 'skittles_stats_logs_v2';
+    const SUPABASE_URL = 'https://objyycgzebbxulcbetoj.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_ucAqyirEzrHjBvkrmJxVNw_vMlOz-C2';
+
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    const LEGACY_STORAGE_KEY = 'skittles_stats_logs_v2';
 
     const ALL_COLORS_META = [
       { id: 'red', name: 'Red', hex: '#dc2626', textHex: '#f87171' },
@@ -393,9 +472,115 @@
       }
     };
 
+    let currentUser = null;
     let selectedPack = null;
+    let statsScope = 'global';
     let currentBatch = {};
-    let logs = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+    let allLogs = [];
+
+    supabaseClient.auth.onAuthStateChange((_event, session) => {
+      currentUser = session?.user || null;
+      if (currentUser && statsScope === 'global') {
+        statsScope = 'mine';
+      } else if (!currentUser) {
+        statsScope = 'global';
+      }
+      renderAuthUI();
+      checkLegacyLogs();
+      renderStats();
+    });
+
+    async function signInWithGoogle() {
+      const { error } = await supabaseClient.auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo: window.location.origin + window.location.pathname }
+      });
+      if (error) alert('Sign-in error: ' + error.message);
+    }
+
+    async function signOut() {
+      await supabaseClient.auth.signOut();
+    }
+
+    function renderAuthUI() {
+      const authContainer = document.getElementById('auth-controls');
+      const hintEl = document.getElementById('logger-hint');
+
+      if (currentUser) {
+        const displayName = currentUser.user_metadata?.full_name || currentUser.email;
+        authContainer.innerHTML = `
+          <span class="user-pill" title="${displayName}">${displayName}</span>
+          <button onclick="signOut()" class="btn-signout">Sign Out</button>
+        `;
+        hintEl.textContent = 'Tap color to add';
+      } else {
+        authContainer.innerHTML = `
+          <button onclick="signInWithGoogle()" class="btn-google">Sign in with Google</button>
+        `;
+        hintEl.textContent = 'Sign in with Google to save logs';
+      }
+
+      document.getElementById('scope-global').classList.toggle('active', statsScope === 'global');
+      document.getElementById('scope-mine').classList.toggle('active', statsScope === 'mine');
+    }
+
+    function checkLegacyLogs() {
+      const localData = JSON.parse(localStorage.getItem(LEGACY_STORAGE_KEY)) || [];
+      const banner = document.getElementById('local-sync-banner');
+      if (currentUser && localData.length > 0) {
+        document.getElementById('local-count').textContent = localData.length;
+        banner.classList.remove('hidden');
+      } else {
+        banner.classList.add('hidden');
+      }
+    }
+
+    async function migrateLocalLogs() {
+      if (!currentUser) return;
+      const localData = JSON.parse(localStorage.getItem(LEGACY_STORAGE_KEY)) || [];
+      if (localData.length === 0) return;
+
+      const rows = localData.map(item => ({
+        user_id: currentUser.id,
+        pack_key: item.packKey,
+        pack_name: item.packName,
+        counts: item.counts,
+        total: item.total
+      }));
+
+      const { error } = await supabaseClient.from('skittle_logs').insert(rows);
+      if (error) {
+        alert('Migration failed: ' + error.message);
+      } else {
+        localStorage.removeItem(LEGACY_STORAGE_KEY);
+        checkLegacyLogs();
+        await fetchLogs();
+      }
+    }
+
+    async function fetchLogs() {
+      const { data, error } = await supabaseClient
+        .from('skittle_logs')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+      if (!error && data) {
+        allLogs = data;
+        renderStats();
+      }
+    }
+
+    function setScope(scope) {
+    function setScope(scope) {
+      if (scope === 'mine' && !currentUser) {
+        signInWithGoogle();
+        return;
+      }
+      statsScope = scope;
+      document.getElementById('scope-global').classList.toggle('active', scope === 'global');
+      document.getElementById('scope-mine').classList.toggle('active', scope === 'mine');
+      renderStats();
+    }
 
     function initBatchForPack(packKey) {
       currentBatch = {};
@@ -407,6 +592,7 @@
       if (selectedPack === packKey) return;
       const hasUnsaved = Object.values(currentBatch).some(v => v > 0);
       if (hasUnsaved && !confirm('Switch pack variety? Unlogged counts in your current handful will clear.')) return;
+      
       selectedPack = packKey;
       initBatchForPack(packKey);
       renderPackSelector();
@@ -455,34 +641,54 @@
     function decrementColor(id) { if (currentBatch[id] > 0) { currentBatch[id]--; renderLoggerArea(); } }
     function clearBatch() { initBatchForPack(selectedPack); renderLoggerArea(); }
 
-    function commitBatch() {
+    async function commitBatch() {
       if (!selectedPack) return;
       const batchTotal = Object.values(currentBatch).reduce((a, b) => a + b, 0);
       if (batchTotal === 0) return;
 
-      logs.unshift({
-        id: Date.now(),
-        timestamp: new Date().toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }),
-        packKey: selectedPack,
-        packName: PACK_TYPES[selectedPack].name,
+      if (!currentUser) {
+        signInWithGoogle();
+        return;
+      }
+
+      const btn = document.getElementById('log-btn');
+      btn.disabled = true;
+      btn.textContent = 'Saving...';
+
+      const { error } = await supabaseClient.from('skittle_logs').insert([{
+        user_id: currentUser.id,
+        pack_key: selectedPack,
+        pack_name: PACK_TYPES[selectedPack].name,
         counts: { ...currentBatch },
         total: batchTotal
-      });
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(logs));
-      clearBatch();
-      renderStats();
+      }]);
+
+      btn.disabled = false;
+      btn.textContent = 'Log Batch';
+
+      if (error) {
+        alert('Error saving batch: ' + error.message);
+      } else {
+        clearBatch();
+        await fetchLogs();
+      }
     }
 
     function renderStats() {
-      document.getElementById('grand-total').textContent = logs.reduce((s, l) => s + l.total, 0);
+      const scopedLogs = statsScope === 'mine' && currentUser
+        ? allLogs.filter(l => l.user_id === currentUser.id)
+        : allLogs;
 
-      const activeLogs = selectedPack ? logs.filter(l => l.packKey === selectedPack) : logs;
+      const scopedAllPacksTotal = scopedLogs.reduce((s, l) => s + l.total, 0);
+      document.getElementById('all-time-badge').textContent = `${scopedAllPacksTotal.toLocaleString()} total (${statsScope === 'mine' ? 'You' : 'Global'})`;
+
+      const activeLogs = selectedPack ? scopedLogs.filter(l => l.pack_key === selectedPack) : scopedLogs;
       const displayTotal = activeLogs.reduce((s, l) => s + l.total, 0);
       const colorsToDisplay = selectedPack ? PACK_TYPES[selectedPack].colors : ALL_COLORS_META;
       const titleLabel = selectedPack ? PACK_TYPES[selectedPack].name : 'All Varieties';
 
-      document.getElementById('stats-title').textContent = `${titleLabel} Distribution`;
-      document.getElementById('variety-total-label').textContent = `${displayTotal} pieces logged`;
+      document.getElementById('stats-title').textContent = `${titleLabel} (${statsScope === 'mine' ? 'My Stats' : 'Global'})`;
+      document.getElementById('variety-total-label').textContent = `${displayTotal.toLocaleString()} pieces logged`;
 
       const totals = {};
       colorsToDisplay.forEach(c => totals[c.id] = 0);
@@ -504,69 +710,73 @@
               ${c.flavor ? `<span class="stat-flavor">(${c.flavor})</span>` : ''}
             </div>
             <div class="stat-right">
-              <span class="stat-num">${count}</span>
+              <span class="stat-num">${count.toLocaleString()}</span>
               <span class="stat-pct" style="color:${c.textHex}">${pct}%</span>
             </div>
           </div>
         `;
       }).join('');
 
+      const historyLogs = currentUser ? allLogs.filter(l => l.user_id === currentUser.id) : allLogs.slice(0, 20);
+      document.getElementById('history-title').textContent = currentUser ? 'My Recent Logs' : 'Recent Global Activity';
+
       const historyEl = document.getElementById('history-list');
-      historyEl.innerHTML = logs.length === 0
+      historyEl.innerHTML = historyLogs.length === 0
         ? `<div class="empty-msg">No Skittles logged yet.</div>`
-        : logs.map(log => {
+        : historyLogs.map(log => {
+            const dateStr = new Date(log.created_at).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
             const breakdown = Object.entries(log.counts)
               .filter(([_, n]) => n > 0)
               .map(([k, n]) => `${k.charAt(0).toUpperCase() + k.slice(1)}: ${n}`)
               .join(' &bull; ');
+            const canDelete = currentUser && log.user_id === currentUser.id;
+
             return `
               <div class="history-item">
                 <div>
-                  <strong>${log.packName}</strong>
-                  <strong>${log.packName}</strong>
-                  <span class="history-meta">${log.timestamp}</span>
+                  <strong>${log.pack_name}</strong>
+                  <span class="history-meta">${dateStr}</span>
                   <div class="history-sub">${breakdown}</div>
                 </div>
                 <div class="history-actions">
                   <strong>+${log.total}</strong>
-                  <button onclick="deleteLog(${log.id})" class="del-btn" title="Delete">&times;</button>
+                  ${canDelete ? `<button onclick="deleteLog('${log.id}')" class="del-btn" title="Delete">&times;</button>` : ''}
                 </div>
               </div>
             `;
           }).join('');
     }
 
-    function deleteLog(id) {
-      logs = logs.filter(l => l.id !== id);
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(logs));
-      renderStats();
-    }
-
-    function resetAllData() {
-      if (confirm('Clear all logged Skittles history?')) {
-        logs = [];
-        localStorage.removeItem(STORAGE_KEY);
+    async function deleteLog(id) {
+      const { error } = await supabaseClient.from('skittle_logs').delete().eq('id', id);
+      if (!error) {
+        allLogs = allLogs.filter(l => l.id !== id);
         renderStats();
       }
     }
 
     function exportCSV() {
-      if (logs.length === 0) return;
+      const scopedLogs = statsScope === 'mine' && currentUser
+        ? allLogs.filter(l => l.user_id === currentUser.id)
+        : allLogs;
+      if (scopedLogs.length === 0) return;
+
       const allColors = ['red', 'orange', 'yellow', 'green', 'blue', 'pink', 'purple'];
       const headers = ['Date', 'Pack Type', ...allColors.map(c => c.charAt(0).toUpperCase() + c.slice(1)), 'Total'];
-      const rows = logs.map(l => [
-        `"${l.timestamp}"`, `"${l.packName}"`, ...allColors.map(c => l.counts[c] || 0), l.total
+      const rows = scopedLogs.map(l => [
+        `"${new Date(l.created_at).toLocaleString()}"`, `"${l.pack_name}"`, ...allColors.map(c => l.counts[c] || 0), l.total
       ]);
       const csv = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
-      a.download = `skittlestats-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.download = `skittlestats-${statsScope}-${new Date().toISOString().slice(0, 10)}.csv`;
       a.click();
     }
 
     renderPackSelector();
     renderLoggerArea();
-    renderStats();
+    fetchLogs();
   </script>
 </body>
 </html>
+
