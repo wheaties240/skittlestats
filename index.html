@@ -323,10 +323,11 @@
 
     <div id="local-sync-banner" class="sync-banner hidden">
       <span>You have <strong id="local-count">0</strong> local batch(es) saved on this device.</span>
+      <div style="display: flex; gap: 0.5rem;">
       <button onclick="migrateLocalLogs()" class="btn-sync">Sync to Account</button>
+      <button onclick="dismissLocalLogs()" class="btn-signout">Delete</button>
     </div>
-
-    <div>
+  <div>
       <span class="section-label">1. Select Pack Variety</span>
             <div id="pack-selector" class="pack-grid"></div>
     </div>
@@ -583,6 +584,11 @@
         banner.classList.add('hidden');
       }
     }
+    function dismissLocalLogs() {
+      if (!confirm('Delete local batch(es) saved on this device? This cannot be undone.')) return;
+      localStorage.removeItem(LEGACY_STORAGE_KEY);
+      checkLegacyLogs();
+    }
     async function migrateLocalLogs() {
       if (!currentUser) return;
       const localData = JSON.parse(localStorage.getItem(LEGACY_STORAGE_KEY)) || [];
@@ -821,7 +827,7 @@
     }
     window.signInWithGoogle = signInWithGoogle;
     window.signOut = signOut;
-    window.migrateLocalLogs = migrateLocalLogs;
+    window.migrateLocalLogs = migrateLocalLogs; window.dismissLocalLogs = dismissLocalLogs;
     window.setScope = setScope;
     window.selectPack = selectPack;
     window.incrementColor = incrementColor;
