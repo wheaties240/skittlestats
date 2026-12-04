@@ -489,7 +489,7 @@
       renderStats();
     });
 
-    const GOOGLE_CLIENT_ID = 'YOUR_GOOGLE_CLIENT_://googleusercontent.com';
+    const GOOGLE_CLIENT_ID = '607561048769-8p60fbe25dof0ld679kj3rs30hch0dv2.apps.googleusercontent.com';
     let currentNonce = '';
 
     async function generateNonce() {
@@ -563,7 +563,17 @@
         initGoogleButton();
       }
     }
-
+        function checkLegacyLogs() {
+      const banner = document.getElementById('local-sync-banner');
+      if (!banner) return;
+      const localData = JSON.parse(localStorage.getItem(LEGACY_STORAGE_KEY)) || [];
+      if (currentUser && localData.length > 0) {
+        document.getElementById('local-count').textContent = localData.length;
+        banner.classList.remove('hidden');
+      } else {
+        banner.classList.add('hidden');
+      }
+    }
     async function migrateLocalLogs() {
       if (!currentUser) return;
       const localData = JSON.parse(localStorage.getItem(LEGACY_STORAGE_KEY)) || [];
