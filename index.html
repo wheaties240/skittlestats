@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SkittleStats</title>
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
   <style>
     :root {
       --bg-page: #020617;
@@ -488,21 +489,80 @@
       renderStats();
     });
 
-    async function signInWithGoogle() {
-      const { error } = await supabaseClient.auth.signInWithOAuth({
+    const GOOGLE_CLIENT_ID = 'YOUR_GOOGLE_CLIENT_://googleusercontent.com';
+    let currentNonce = '';
+
+    async function generateNonce() {
+      const array = new Uint8Array(16);
+      crypto.getRandomValues(array);
+      const rawNonce = Array.from(array, b => b.toString(16).padStart(2, '0')).join('');
+      const encoder = new TextEncoder();
+      const hashBuffer = await crypto.subtle.digest('SHA-256', encoder.encode(rawNonce));
+      const hashedNonce = Array.from(new Uint8Array(hashBuffer), b => b.toString(16).padStart(2, '0')).join('');
+      return { rawNonce, hashedNonce };
+    }
+
+    async function handleGoogleCredentialResponse(response) {
+      const { error } = await supabaseClient.auth.signInWithIdToken({
         provider: 'google',
-        options: { redirectTo: window.location.origin + window.location.pathname }
+        token: response.credential,
+        nonce: currentNonce
       });
-      if (error) alert('Sign-in error: ' + error.message);
+      if (error) {
+        alert('Google Sign-In failed: ' + error.message);
+      }
+    }
+
+    async function initGoogleButton() {
+      const container = document.getElementById('google-btn-container');
+      if (!container || !window.google?.accounts?.id) return;
+
+      const { rawNonce, hashedNonce } = await generateNonce();
+      currentNonce = rawNonce;
+
+      window.google.accounts.id.initialize({
+        client_id: GOOGLE_CLIENT_ID,
+        callback: handleGoogleCredentialResponse,
+        nonce: hashedNonce,
+        use_fedcm_for_prompt: true
+      });
+
+      window.google.accounts.id.renderButton(container, {
+        theme: 'outline',
+        size: 'medium',
+        shape: 'rectangular',
+        text: 'signin_with'
+      });
+    }
+
+    function signInWithGoogle() {
+      if (window.google?.accounts?.id) {
+        window.google.accounts.id.prompt();
+      }
     }
 
     async function signOut() {
       await supabaseClient.auth.signOut();
+      if (window.google?.accounts?.id) {
+        window.google.accounts.id.disableAutoSelect();
+      }
     }
 
     function renderAuthUI() {
-      const authContainer = document.getElementById('auth-controls');
-      const hintEl = document.getElementById('logger-hint');
+      const container = document.getElementById('auth-controls');
+      if (currentUser) {
+        const name = currentUser.user_metadata?.full_name || currentUser.email;
+        container.innerHTML = `
+          <div class="user-pill">
+            <span>${name}</span>
+            <button onclick="signOut()" class="btn-signout">Sign Out</button>
+          </div>
+        `;
+      } else {
+        container.innerHTML = `<div id="google-btn-container"></div>`;
+        initGoogleButton();
+      }
+    }
 
       if (currentUser) {
         const displayName = currentUser.user_metadata?.full_name || currentUser.email;
