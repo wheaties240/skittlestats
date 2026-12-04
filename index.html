@@ -564,35 +564,6 @@
       }
     }
 
-      if (currentUser) {
-        const displayName = currentUser.user_metadata?.full_name || currentUser.email;
-        authContainer.innerHTML = `
-          <span class="user-pill" title="${displayName}">${displayName}</span>
-          <button onclick="signOut()" class="btn-signout">Sign Out</button>
-        `;
-        hintEl.textContent = 'Tap color to add';
-      } else {
-        authContainer.innerHTML = `
-          <button onclick="signInWithGoogle()" class="btn-google">Sign in with Google</button>
-        `;
-        hintEl.textContent = 'Sign in with Google to save logs';
-      }
-
-      document.getElementById('scope-global').classList.toggle('active', statsScope === 'global');
-      document.getElementById('scope-mine').classList.toggle('active', statsScope === 'mine');
-    }
-
-    function checkLegacyLogs() {
-      const localData = JSON.parse(localStorage.getItem(LEGACY_STORAGE_KEY)) || [];
-      const banner = document.getElementById('local-sync-banner');
-      if (currentUser && localData.length > 0) {
-        document.getElementById('local-count').textContent = localData.length;
-        banner.classList.remove('hidden');
-      } else {
-        banner.classList.add('hidden');
-      }
-    }
-
     async function migrateLocalLogs() {
       if (!currentUser) return;
       const localData = JSON.parse(localStorage.getItem(LEGACY_STORAGE_KEY)) || [];
