@@ -4,7 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SkittleStats</title>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/supabase/2.49.1/umd/supabase.min.js"></script>
   <style>
     :root {
       --bg-page: #020617;
@@ -386,13 +385,12 @@
     </section>
   </div>
 
-  <script>
+  <script type="module">
+    import {createClient} from 'https://esm.sh/@supabase/supabase-js@2';
     const SUPABASE_URL = 'https://objyycgzebbxulcbetoj.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_ucAqyirEzrHjBvkrmJxVNw_vMlOz-C2';
-
-    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    const supabaseClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
     const LEGACY_STORAGE_KEY = 'skittles_stats_logs_v2';
-
     const ALL_COLORS_META = [
       { id: 'red', name: 'Red', hex: '#dc2626', textHex: '#f87171' },
       { id: 'orange', name: 'Orange', hex: '#f97316', textHex: '#fb923c' },
@@ -771,7 +769,18 @@
       a.download = `skittlestats-${statsScope}-${new Date().toISOString().slice(0, 10)}.csv`;
       a.click();
     }
-
+    window.signInWithGoogle = signInWithGoogle;
+    window.signOut = signOut;
+    window.migrateLocalLogs = migrateLocalLogs;
+    window.setScope = setScope;
+    window.selectPack = selectPack;
+    window.incrementColor = incrementColor;
+    window.decrementColor = decrementColor;
+    window.clearBatch = clearBatch;
+    window.commitBatch = commitBatch;
+    window.deleteLog = deleteLog;
+    window.exportCSV = exportCSV;
+    
     renderPackSelector();
     renderLoggerArea();
     fetchLogs();
