@@ -728,6 +728,8 @@
     }
 
     function renderStats() {
+      document.getElementById('scope-global').classList.toggle('active', statsScope === 'global');
+      document.getElementById('scope-mine').classList.toggle('active', statsScope === 'mine');
       const scopedLogs = statsScope === 'mine' && currentUser
         ? allLogs.filter(l => l.user_id === currentUser.id)
         : allLogs;
