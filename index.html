@@ -618,14 +618,36 @@
       }
     }
 
+    function toggleAccountMenu(event) {
+      event.stopPropagation();
+      const dropdown = document.getElementById('account-dropdown');
+      if (dropdown) dropdown.classList.toggle('hidden');
+    }
+
+    document.addEventListener('click', () => {
+      const dropdown = document.getElementById('account-dropdown');
+      if (dropdown && !dropdown.classList.contains('hidden')) {
+        dropdown.classList.add('hidden');
+      }
+    });
+
     function renderAuthUI() {
       const container = document.getElementById('auth-controls');
       if (currentUser) {
         const name = currentUser.user_metadata?.full_name || currentUser.email;
+        const firstName = name.split(' ')[0];
         container.innerHTML = `
-          <div class="user-pill">
-            <span>${name}</span>
-            <button onclick="signOut()" class="btn-signout">Sign Out</button>
+          <div class="account-menu">
+            <button onclick="toggleAccountMenu(event)" class="account-trigger" title="${name}">
+              <span class="account-name">${firstName}</span>
+              <span style="font-size: 0.65rem; color: var(--text-muted);">&#9662;</span>
+            </button>
+            <div id="account-dropdown" class="account-dropdown hidden">
+              <div class="dropdown-header">${currentUser.email}</div>
+              <button onclick="setScope('mine')" class="dropdown-item">View My Stats</button>
+              <button onclick="exportCSV()" class="dropdown-item">Export CSV</button>
+              <button onclick="signOut()" class="dropdown-item danger">Sign Out</button>
+            </div>
           </div>
         `;
       } else {
@@ -633,17 +655,6 @@
           container.innerHTML = `<div id="google-btn-container"></div>`;
         }
         initGoogleButton();
-      }
-    }
-        function checkLegacyLogs() {
-      const banner = document.getElementById('local-sync-banner');
-      if (!banner) return;
-      const localData = JSON.parse(localStorage.getItem(LEGACY_STORAGE_KEY)) || [];
-      if (currentUser && localData.length > 0) {
-        document.getElementById('local-count').textContent = localData.length;
-        banner.classList.remove('hidden');
-      } else {
-        banner.classList.add('hidden');
       }
     }
     function dismissLocalLogs() {
